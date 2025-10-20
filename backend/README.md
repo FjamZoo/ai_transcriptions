@@ -147,7 +147,6 @@ backend/
 │       └── transcription.py         # WhisperS2T service
 ├── .env.example                     # Environment template
 └── requirements.txt                 # Python dependencies
-├── requirements.txt
 ```
 
 ## Documentation
