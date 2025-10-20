@@ -1,222 +1,163 @@
 # AI Transcription Backend
 
-Backend service for audio transcription using WhisperS2T with CTranslate2 backend.
+FastAPI backendFastAPI backend service for audio transcription using WhisperS2T with CTranslate2. optimization. Provides fast, accurate speech-to-text transcription with word-level timestamps and automatic language detectionFor complete project documentation, see the [main README](../README.md).
 
-## Features
+## Quick Start
 
-- Fast audio transcription using Whisper model with CTranslate2 optimization
-- Support for multiple audio formats (MP3, WAV, M4A, FLAC, OGG, etc.)
-- Word-level timestamps
-- Automatic language detection
-- Translation to English
-- RESTful API with FastAPI
-- Automatic speech segmentation with VAD (Voice Activity Detection)
+- **Fast Transcription**: WhisperS2T with CTranslate2 backend (4-5x faster than standard PyTorch)
+- **Multiple Audio Formats**: MP3, WAV, M4A, FLAC, OGG, WebM, MP4
+- **Word-Level Timestamps**: Precise timing for each word
+- **Automatic Language Detection**: Supports 99+ languages
+- **Translation to English**: Built-in translation capability
+- **Voice Activity Detection (VAD)**: Automatic speech segmentation
+- **RESTful API**: FastAPI with automatic OpenAPI documentation
+- **GPU Acceleration**: Automatic CUDA detection with CPU fallback
+- **Singleton Model Service**: Efficient memory usage with model caching
 
-## Prerequisites
+## Tech Stack
 
-### System Dependencies
+- **FastAPI** 0.115.0 - Modern web framework
+- **WhisperS2T** 1.3.1 - Optimized Whisper implementation
+- **CTranslate2** - High-performance inference engine
+- **Uvicorn** 0.32.1 - ASGI server
+- **Pydantic** 2.10.6 - Data validation
+- **Python-multipart** 0.0.20 - File upload handling
 
-**Ubuntu/Debian:**
+The API will be available at **http://localhost:5000**
+
+## System Requirements
+
+**FFmpeg** is required for audio processing:
+
 ```bash
-sudo apt-get update
-sudo apt-get install -y libsndfile1 ffmpeg
-```
+# Ubuntu/Debian
+sudo apt-get install -y ffmpeg libsndfile1
 
-**macOS:**
-```bash
+# macOS
 brew install ffmpeg
-```
 
-**Windows:**
-```bash
+# Windows
 scoop install ffmpeg
 ```
 
-## Installation
+##### UsingTech UvicornStack
 
-1. Create a virtual environment:
-```bash
-python -m venv venv
-
-# On Windows
-venv\Scripts\activate
-
-# On Linux/Mac
-source venv/bin/activate
-```
-
-2. Install Python dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-3. Create environment configuration:
-```bash
-cp .env.example .env
-```
-
-Edit `.env` to configure your settings (especially the model size).
-
-## Model Selection
-
-WhisperS2T supports the following models:
-
-| Model | Parameters | English-only | Multilingual | Required VRAM | Speed |
-|-------|-----------|--------------|--------------|---------------|--------|
-| tiny | 39M | tiny.en | tiny | ~1 GB | ~32x |
-| base | 74M | base.en | base | ~1 GB | ~16x |
-| small | 244M | small.en | small | ~2 GB | ~6x |
-| medium | 769M | medium.en | medium | ~5 GB | ~2x |
-| large-v2 | 1550M | N/A | large-v2 | ~10 GB | 1x |
-| large-v3 | 1550M | N/A | large-v3 | ~10 GB | 1x |
-
-**Recommendation:**
-- For development/testing: `small` or `medium`
-- For production with GPU: `large-v2` or `large-v3`
-- For CPU-only systems: `small` or `base`
-
-## Running the Server
-
-### Development Mode
-```bash
-cd backend
-python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 5000
-```
-
-### Production Mode
-```bash
-cd backend
-python app/main.py
-```
-
-The API will be available at:
-- API: http://localhost:5000
-- API Docs: http://localhost:5000/docs
-- Health Check: http://localhost:5000/health
-
-## API Endpoints
-
-### POST /api/transcribe
-
-Transcribe an audio file.
-
-**Request:**
-- Method: `POST`
-- Content-Type: `multipart/form-data`
-- Body:
-  - `audio` (file, required): Audio file to transcribe
-  - `language` (string, optional): Language code (e.g., 'en', 'es', 'fr')
-  - `task` (string, optional): 'transcribe' or 'translate' (default: 'transcribe')
-  - `initial_prompt` (string, optional): Text to guide transcription
-
-**Response:**
-```json
-{
-  "text": "Full transcription text",
-  "segments": [
-    {
-      "id": 0,
-      "text": "Segment text",
-      "start": 0.0,
-      "end": 2.5,
-      "words": [
-        {
-          "word": "Hello",
-          "start": 0.0,
-          "end": 0.5,
-          "probability": 0.99
-        }
-      ]
-    }
-  ],
-  "language": "en",
-  "task": "transcribe",
-  "duration": 120.5,
-  "file": "audio.mp3"
-}
-```
-
-### GET /api/health
-
-Check service health and initialization status.
-
-### GET /api/models
-
-List available Whisper models.
-
-## Testing with cURL
+- DirectlyFastAPI (Production)0.115.0WhisperS2T1.3.1 (with CTranslate2)Uvicorn0.32.1Pydantic2.10.6
 
 ```bash
-curl -X POST "http://localhost:5000/api/transcribe" \
-  -F "audio=@/path/to/audio.mp3" \
+uvicorn app.main:app --host 0.0.0.0 --port 5000 --workers 4
+```
+
+**Server URLs:**
+- API Base: `http://localhost:5000`
+- Interactive Docs: `http://localhost:5000/docs`
+- Alternative Docs: `http://localhost:5000/redoc`
+- Health Check: `http://localhost:5000/api/health`
+
+## API Reference
+
+**POST /api/transcribe**
+Upload and transcribe audio file
+```bash
+curl -X POST http://localhost:5000/api/transcribe \
+  -F "audio=@audio.mp3" \
   -F "language=en" \
   -F "task=transcribe"
 ```
 
-## Performance Notes
-
-1. **First Run**: The first transcription may be slower due to model loading and VAD JIT compilation
-2. **GPU Acceleration**: CTranslate2 automatically uses GPU if available (CUDA-enabled GPU)
-3. **Memory Requirements**: Ensure sufficient RAM/VRAM based on model size
-4. **Batch Processing**: Adjust `BATCH_SIZE` in `.env` based on available memory
-
-## Troubleshooting
-
-### Model Download Issues
-Models are automatically downloaded on first use. If download fails:
+###**GET /api/health**
+Check service status
 ```bash
-# Manually download using whisper_s2t
-python -c "import whisper_s2t; whisper_s2t.load_model('large-v2', backend='CTranslate2')"
+curlcurlhttp://localhost:5000/api/health
 ```
 
-### FFmpeg Not Found
-Ensure FFmpeg is installed and in PATH:
+**GET Health/api/models**ListavailableWhispermodels
 ```bash
-ffmpeg -version
+curlcurl http://localhost:5000/api/healthhttp://localhost:5000/api/models
 ```
 
-### CUDA/GPU Issues
-To use GPU acceleration, ensure you have:
-- CUDA-compatible GPU
-- CUDA toolkit installed
-- Correct PyTorch version with CUDA support
+##Interactive ArchitectureAPIdocs **http://localhost:5000/docs**
 
-### Memory Errors
-If you encounter OOM errors:
-1. Use a smaller model (e.g., `small` instead of `large-v2`)
-2. Reduce `BATCH_SIZE` in `.env`
-3. Process shorter audio files
+## ServiceConfiguration
 
-## Development
+**TranscriptionService**Key (`app/services/transcription.py`):
+- **Singleton Pattern**: Single model instance shared across requests
+- **Lazy Initialization**: Model loads on first request, not at startup
+- **Model Caching**: Keeps model in memory between requests
+- **Automatic Cleanup**: Releases resources on shutdownsettings in `.env`:
 
-### Project Structure
+**Model Lifecycle:**
+1. App startup → Service created, model NOT loaded
+2. First `/api/transcribe` request → `initialize()` loads model into memory
+3. Subsequent requests → Reuse cached model (fast)
+4. App shutdown → `cleanup()` releases model from memory
+
+### File Handling
+
+**Upload Flow:**
+1. Validate MIME type against `ALLOWED_AUDIO_TYPES`
+2. Check file size < `MAX_FILE_SIZE` (default 100MB)
+3. Write to temporary file with preserved extension
+4. Call transcription service
+5. Delete temp file in `finally` block (guaranteed cleanup)
+
+**Supported Formats:**
+MP3, WAV, FLAC, OGG, M4A, MP4, WebM
+
+## Project Structure
+
+```bash
+# Model Selection
+WHISPER_MODEL=small              # tiny, base, small, medium, large-v2, large-v3
+
+# Compute Device
+COMPUTE_DEVICE=auto              # auto, cpu, cuda
+
+# File Upload
+MAX_FILE_SIZE=104857600          # 100MB
+
+# Performance
+BATCH_SIZE=32
+WORD_TIMESTAMPS=true
+```
+
+### Model Selection
+
+| Model | VRAM | Speed | Best For |
+|-------|------|-------|----------|
+| tiny | ~1GB | ~32x | Testing |
+| base | ~1GB | ~16x | Quick transcriptions |
+| small | ~2GB | ~6x | **CPU systems (recommended)** |
+| medium | ~5GB | ~2x | GPU, balanced |
+| large-v2 | ~10GB | 1x | Production (stable) |
+| large-v3 | ~10GB | 1x | **Production (best accuracy)** |
+
+## Project Structure
+
 ```
 backend/
 ├── app/
-│   ├── __init__.py
-│   ├── main.py                 # FastAPI application
+│   ├── main.py                                            # FastAPI app, startup/shutdownapp
 │   ├── core/
-│   │   ├── __init__.py
-│   │   └── config.py          # Configuration settings
+│   │   └── config.py                                # PydanticSettings from .env from .env
 │   ├── api/
-│   │   ├── __init__.py
 │   │   └── routes/
-│   │       ├── __init__.py
-│   │       └── transcription.py  # API endpoints
-│   ├── services/
-│   │   ├── __init__.py
-│   │   └── transcription.py    # WhisperS2T service
-│   ├── models/
-│   │   └── __init__.py
-│   └── utils/
-│       └── __init__.py
-├── tests/
-│   └── __init__.py
+│   │       └── transcription.py     # API endpoints
+│   └── services/
+│       └── transcription.py         # WhisperS2T service
+├── .env.example                     # Environment template
+└── requirements.txt                 # Python dependencies
 ├── requirements.txt
-├── .env.example
-└── README.md
 ```
+
+## Documentation
+
+For detailed information, see:
+- [Main Project README](../README.md) - Complete documentation
+- [Frontend README](../frontend/README.md) - UI documentation
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [WhisperS2T Documentation](https://github.com/shashikg/WhisperS2T)
 
 ## License
 
-See main project LICENSE file.
+MIT License - see [LICENSE](../LICENSE)
